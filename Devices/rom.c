@@ -1,57 +1,55 @@
 #include "rom.h"
 
-// Programa Z80 Compactado: Control de LEDs por UART
-// 'A' (0x41): Enciende 4 LEDs
-// 'B' (0x42): Apaga 4 LEDs
-// 'a' (0x61): Enciende 2 LEDs
-// 'b' (0x62): Apaga 2 LEDs
+// Programa Z80: Efecto KITT Rápido
+// Velocidad ajustada para fluidez a 3.5 MHz
 
 const uint8_t guest_rom[1024] = {
-    // --- BUCLE PRINCIPAL (Direcciones 0x0000 - 0x0019) ---
-    0x3A, 0x00, 0xFF, // 00: LD A, (FF00)  ; Leer UART
+    // --- SETUP ---
+    0x3E, 0x01,       // 0000: LD A, 01h      
     
-    0xFE, 0x41,       // 03: CP 'A'
-    0xCA, 0x1A, 0x00, // 05: JP Z, 001Ah   ; Salta a Rutina A
+    // --- SCAN LEFT ---
+    0xCD, 0x20, 0x00, // 0002: CALL 0020h     
+    0xCB, 0x07,       // 0005: RLC A          
+    0xFE, 0x02,       // 0007: CP 02h         
+    0x20, 0xF9,       // 0009: JR NZ, -7      
     
-    0xFE, 0x42,       // 08: CP 'B'
-    0xCA, 0x25, 0x00, // 0A: JP Z, 0025h   ; Salta a Rutina B
+    // --- SCAN RIGHT ---
+    0xCD, 0x20, 0x00, // 000B: CALL 0020h     
+    0xCB, 0x0F,       // 000E: RRC A          
+    0xFE, 0x01,       // 0010: CP 01h         
+    0x20, 0xF9,       // 0012: JR NZ, -7      
     
-    0xFE, 0x61,       // 0D: CP 'a'
-    0xCA, 0x30, 0x00, // 0F: JP Z, 0030h   ; Salta a Rutina a
-    
-    0xFE, 0x62,       // 12: CP 'b'
-    0xCA, 0x3D, 0x00, // 14: JP Z, 003Dh   ; Salta a Rutina b
-    
-    0xC3, 0x00, 0x00, // 17: JP 0000h      ; Repetir bucle
-    
-    // --- RUTINA A: 4 LEDs ON (Inicio: 0x001A) ---
-    0x3E, 0x03,       // 1A: LD A, 03h     ; Patrón binario '11'
-    0x32, 0x02, 0xFF, // 1C: LD (FF02), A  ; Puerto N ON
-    0x32, 0x03, 0xFF, // 1F: LD (FF03), A  ; Puerto F ON
-    0xC3, 0x00, 0x00, // 22: JP 0000h      ; Volver
+    0xC3, 0x02, 0x00, // 0014: JP 0002h       
 
-    // --- RUTINA B: 4 LEDs OFF (Inicio: 0x0025) ---
-    0x3E, 0x00,       // 25: LD A, 00h     ; Patrón '00'
-    0x32, 0x02, 0xFF, // 27: LD (FF02), A  ; Puerto N OFF
-    0x32, 0x03, 0xFF, // 2A: LD (FF03), A  ; Puerto F OFF
-    0xC3, 0x00, 0x00, // 2D: JP 0000h      ; Volver
+    // --- RELLENO ---
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 
-    // --- RUTINA a: 2 LEDs ON (Inicio: 0x0030) ---
-    0x3E, 0x03,       // 30: LD A, 03h
-    0x32, 0x02, 0xFF, // 32: LD (FF02), A  ; Puerto N ON
-    0x3E, 0x00,       // 35: LD A, 00h
-    0x32, 0x03, 0xFF, // 37: LD (FF03), A  ; Puerto F OFF
-    0xC3, 0x00, 0x00, // 3A: JP 0000h
-
-    // --- RUTINA b: 2 LEDs OFF (Inicio: 0x003D) ---
-    0x3E, 0x00,       // 3D: LD A, 00h
-    0x32, 0x02, 0xFF, // 3F: LD (FF02), A  ; Puerto N OFF
-    0xC3, 0x00, 0x00  // 42: JP 0000h
+    // --- SUBRUTINA: DELAY AJUSTADO (0x0020) ---
+    0x32, 0x02, 0xFF, // 0020: LD (FF02), A   
+    0x32, 0x03, 0xFF, // 0023: LD (FF03), A   
+    
+    0xF5,             // 0026: PUSH AF        
+    
+    // CAMBIO 1: Bucle externo a 1 sola vuelta (antes 05h)
+    0x06, 0x01,       // 0027: LD B, 01h      
+    
+    // CAMBIO 2: Bucle interno a 0x4000 (antes FFFFh)
+    // Little Endian: 00h (Low), 40h (High)
+    0x21, 0x00, 0x40, // 0029: LD HL, 4000h   
+    
+    // Bucle de espera
+    0x2B,             // 002C: DEC HL
+    0x7C,             // 002D: LD A, H
+    0xB5,             // 002E: OR L
+    0x20, 0xFB,       // 002F: JR NZ, -5      
+    
+    0x10, 0xF6,       // 0031: DJNZ, -10      
+    
+    0xF1,             // 0033: POP AF         
+    0xC9              // 0034: RET
 };
 
 uint8_t ROM_Read(uint32_t addr) {
-    if (addr < sizeof(guest_rom)) {
-        return guest_rom[addr];
-    }
-    return 0x00; // NOP en Z80
+    if (addr < sizeof(guest_rom)) return guest_rom[addr];
+    return 0x00;
 }
