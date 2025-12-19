@@ -1,0 +1,14 @@
+--cpu=Cortex-M4.fp.sp
+".\objects\clock.o"
+".\objects\ram.o"
+".\objects\rom.o"
+".\objects\main.o"
+".\objects\bus.o"
+".\objects\uart.o"
+".\objects\cpu.o"
+".\objects\startup_tm4c129.o"
+".\objects\system_tm4c129.o"
+--strict --scatter ".\Objects\T80.sct"
+--summary_stderr --info summarysizes --map --load_addr_map_info --xref --callgraph --symbols
+--info sizes --info totals --info unused --info veneers
+--list ".\Listings\T80.map" -o .\Objects\T80.axf
